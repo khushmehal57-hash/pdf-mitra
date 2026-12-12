@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#155eef" />
+  <title>PDF Mitra</title>
+  <style>
+    :root{--blue:#155eef;--navy:#102a56;--bg:#f5f7fb;--text:#172033;--muted:#667085;--line:#e5eaf2;--white:#fff}
+    *{box-sizing:border-box} body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text)}
+    header{background:linear-gradient(135deg,#155eef,#4f8cff);color:white;padding:22px 18px 26px}
+    .wrap{max-width:760px;margin:auto}.brand{display:flex;align-items:center;gap:11px;font-weight:800;font-size:22px}
+    .logo{width:42px;height:42px;border-radius:13px;background:white;color:var(--blue);display:grid;place-items:center;font-weight:900}
+    header p{margin:12px 0 0;color:#eaf1ff;font-size:14px;line-height:1.5}
+    main{padding:18px 14px 40px}.privacy{background:#eaf7ef;color:#17663a;padding:11px 13px;border-radius:12px;font-size:12px;margin-bottom:17px}
+    h2{font-size:17px;margin:20px 0 12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .tool{background:white;border:1px solid var(--line);border-radius:16px;padding:16px;text-align:left;min-height:112px;box-shadow:0 2px 8px #102a5608}
+    .tool .ico{font-size:25px;margin-bottom:10px}.tool b{display:block;font-size:14px}.tool small{display:block;color:var(--muted);font-size:11px;margin-top:5px;line-height:1.4}
+    .panel{background:white;border:1px solid var(--line);border-radius:16px;padding:17px;margin-top:16px}
+    label{display:block;font-size:13px;font-weight:700;margin:12px 0 7px}
+    input,select{width:100%;padding:12px;border:1px solid #d5dce8;border-radius:10px;background:white;font-size:14px}
+    input[type=file]{padding:10px;font-size:12px}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    button{border:0;background:var(--blue);color:white;padding:13px 16px;border-radius:11px;font-weight:700;width:100%;margin-top:14px;font-size:14px}
+    button:disabled{opacity:.45} .secondary{background:#edf3ff;color:#155eef}
+    .status{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.5;white-space:pre-wrap}
+    .hidden{display:none} footer{text-align:center;color:#98a2b3;font-size:11px;padding:20px}
+    @media(min-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  </style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><div class="logo">PM</div><span>PDF Mitra</span></div>
+  <p>Simple PDF and image tools — right on your phone.</p>
+</div></header>
+<main class="wrap">
+  <div class="privacy">🔒 Privacy first: selected photos are processed in your browser. They are not uploaded to a PDF Mitra server.</div>
+  <h2>Choose a Tool</h2>
+  <div class="grid">
+    <button class="tool" onclick="showTool('imagePdf')"><div class="ico">🖼️</div><b>Image to PDF</b><small>Convert photos into one PDF</small></button>
+    <button class="tool" onclick="showTool('resizer')"><div class="ico">📐</div><b>Photo & Signature Resizer</b><small>Resize image dimensions and quality</small></button>
+    <div class="tool"><div class="ico">📄</div><b>PDF to Image</b><small>Coming soon</small></div>
+    <div class="tool"><div class="ico">➕</div><b>Merge PDF</b><small>Coming soon</small></div>
+    <div class="tool"><div class="ico">✂️</div><b>Split PDF</b><small>Coming soon</small></div>
+    <div class="tool"><div class="ico">🗜️</div><b>Compress PDF</b><small>Coming soon</small></div>
+  </div>
+
+  <section id="imagePdf" class="panel hidden">
+    <h2>Image to PDF</h2>
+    <label for="pdfImages">Select images</label>
+    <input id="pdfImages" type="file" accept="image/*" multiple />
+    <label for="pageSize">PDF page size</label>
+    <select id="pageSize"><option value="a4">A4</option><option value="letter">Letter</option><option value="fit">Fit image</option></select>
+    <button onclick="makePdf()">Create PDF</button>
+    <div id="pdfStatus" class="status">Choose one or more images to begin.</div>
+  </section>
+
+  <section id="resizer" class="panel hidden">
+    <h2>Photo & Signature Resizer</h2>
+    <label for="sourceImage">Choose photo or signature</label>
+    <input id="sourceImage" type="file" accept="image/*" />
+    <div class="row">
+      <div><label for="imgWidth">Width (px)</label><input id="imgWidth" type="number" min="1" max="5000" value="300"/></div>
+      <div><label for="imgHeight">Height (px)</label><input id="imgHeight" type="number" min="1" max="5000" value="300"/></div>
+    </div>
+    <label for="quality">Image quality</label>
+    <select id="quality"><option value="0.9">High</option><option value="0.75" selected>Medium</option><option value="0.55">Smaller file</option></select>
+    <button onclick="resizeImage()">Resize & Download JPG</button>
+    <div id="resizeStatus" class="status">Choose an image and set the required pixel dimensions.</div>
+  </section>
+  <footer>PDF Mitra • First prototype • Version 0.1</footer>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+function showTool(id){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+  document.getElementById(id).scrollIntoView({behavior:'smooth',block:'start'});
+}
+function loadImage(file){
+  return new Promise((resolve,reject)=>{
+    const url=URL.createObjectURL(file), img=new Image();
+    img.onload=()=>{URL.revokeObjectURL(url);resolve(img)};
+    img.onerror=reject; img.src=url;
+  });
+}
+async function makePdf(){
+  const input=document.getElementById('pdfImages'), status=document.getElementById('pdfStatus');
+  const files=[...input.files];
+  if(!files.length){status.textContent='Please select at least one image.';return}
+  if(!window.jspdf){status.textContent='PDF library could not load. Check your internet connection and try again.';return}
+  status.textContent='Creating your PDF...';
+  try{
+    const {jsPDF}=window.jspdf, choice=document.getElementById('pageSize').value;
+    let pdf;
+    for(let i=0;i<files.length;i++){
+      const img=await loadImage(files[i]);
+      let orientation=img.width>img.height?'landscape':'portrait';
+      if(!pdf) pdf=new jsPDF({orientation,unit:'pt',format:choice==='fit'?[img.width,img.height]:choice});
+      else if(choice==='fit') pdf.addPage([img.width,img.height],orientation);
+      else pdf.addPage(choice,orientation);
+      const pw=pdf.internal.pageSize.getWidth(), ph=pdf.internal.pageSize.getHeight();
+      const scale=Math.min(pw/img.width,ph/img.height);
+      const w=img.width*scale,h=img.height*scale;
+      const canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;
+      canvas.getContext('2d').drawImage(img,0,0);
+      pdf.addImage(canvas.toDataURL('image/jpeg',0.92),'JPEG',(pw-w)/2,(ph-h)/2,w,h);
+    }
+    pdf.save('pdf-mitra-document.pdf');status.textContent='Done! Your PDF download should start now.';
+  }catch(e){status.textContent='Could not create PDF. Try a different image. Error: '+e.message}
+}
+async function resizeImage(){
+  const file=document.getElementById('sourceImage').files[0],status=document.getElementById('resizeStatus');
+  if(!file){status.textContent='Please choose an image first.';return}
+  const w=Number(document.getElementById('imgWidth').value),h=Number(document.getElementById('imgHeight').value);
+  if(!w||!h||w>5000||h>5000){status.textContent='Enter valid dimensions from 1 to 5000 pixels.';return}
+  try{
+    const img=await loadImage(file),canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+    canvas.getContext('2d',{alpha:false}).drawImage(img,0,0,w,h);
+    const quality=Number(document.getElementById('quality').value);
+    canvas.toBlob(blob=>{
+      if(!blob){status.textContent='Image conversion failed.';return}
+      const url=URL.createObjectURL(blob),a=document.createElement('a');
+      a.href=url;a.download='pdf-mitra-resized.jpg';a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1500);
+      status.textContent='Done! Output size: '+(blob.size/1024).toFixed(1)+' KB. Note: exact target KB is not guaranteed yet.';
+    },'image/jpeg',quality);
+  }catch(e){status.textContent='Could not resize this image. Please try another file.'}
+}
+</script>
+</body>
+</html>
